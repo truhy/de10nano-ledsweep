@@ -33,7 +33,7 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 #include "usb/tru_usb_lxfer.h"
 #include "synopsys/tru_dwc2.h"
 #include <stdint.h>
@@ -66,6 +66,7 @@ typedef struct{
 	uint32_t xfer_size;                    // Endpoint transfer size
 	uint32_t xferred_size;                 // Endpoint actual transferred size.  This will be zero when transferring a ZLP
 	uint32_t xferred_size_prezlp;          // Endpoint actual transferred size before a ZLP
+	uint32_t xferred_fifo_size;
 	uint8_t usage_type;
 	uint8_t iso_sync_type;                 // Isochronous synchronization type
 	uint8_t iso_intr_add_trans;            // Isochronous & Interrupt additional transaction(s) per microframe
@@ -90,7 +91,7 @@ typedef struct{
 	uint32_t xfer_size;                    // Endpoint transfer size
 	uint32_t xferred_size;                 // Endpoint actual transferred size.  This will be zero when transferring a ZLP
 	uint32_t xferred_size_prezlp;          // Endpoint actual transferred size before a ZLP
-	uint32_t rxfifo_xferred_size;
+	uint32_t xferred_fifo_size;
 	uint8_t usage_type;
 	uint8_t iso_sync_type;                 // Isochronous synchronization type
 	uint8_t iso_intr_add_trans;            // Isochronous & Interrupt additional transaction(s) per microframe

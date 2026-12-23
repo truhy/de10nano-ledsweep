@@ -32,7 +32,7 @@ function cleanup {
 }
 trap cleanup EXIT
 
-if [ "$1" = "debug" ]; then SDBUILD=Debug; else SDBUILD=Release; fi
+if [ "$1" = "debug" ]; then SDBUILD=debug; else SDBUILD=release; fi
 
 # Settings
 SDBUILDPATH=${SD_OUT_PATH}/${SDBUILD}
@@ -173,12 +173,12 @@ else
 fi
 
 # Create empty SD image file
-mkdir -p "${SDBUILDPATH}"
-echo "Creating file: $(basename ${SDTMP}) (empty SD)"
+mkdir -p "${SDBUILDPATH}/sd-out"
+echo "Creating file: ${SDTMP} (empty SD)"
 dd if="/dev/zero" of="${SDTMP}" bs=${SDSZU} count=${SDSZC} status=none
 
 # Create sfdisk partition info txt
-echo "Creating file: $(basename ${SDPARTINFO}) (partition info)"
+echo "Creating file: ${SDPARTINFO} (partition info)"
 rm -rf "${SDPARTINFO}"
 SDPXOB=$(echo $((2048*512)))
 SDP1SS=$(echo $((${SDP1SB}/512)))

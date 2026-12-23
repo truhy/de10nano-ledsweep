@@ -33,7 +33,7 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 
 #if defined(TRU_CFG_CPU) && TRU_CFG_CPU == TRU_OPT_CPU_CORTEXA9
 

@@ -34,7 +34,7 @@
 	Modified code to use CMSIS functions where possible.
 */
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 
 #if defined(TRU_CFG_CHIPSET) && TRU_CFG_CHIPSET == TRU_OPT_CHIPSET_C5SOC
 

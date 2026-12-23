@@ -26,7 +26,7 @@
 	Minimal implementation of newlib system calls function stubs.
 */
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 
 #if defined(TRU_CFG_CHIPSET) && (TRU_CFG_CHIPSET == TRU_OPT_CHIPSET_C5SOC || TRU_CFG_CHIPSET == TRU_OPT_CHIPSET_SG2002)
 

@@ -191,10 +191,11 @@ void tru_dwc2_init_intmasks(void *usb_base_addr, bool enable_sof_trigger, tru_dw
 	// the flow is periodic, the host will repeatedly send out IN requests
 	// (except during suspend mode), e.g. vendor HID, and so we want the USB
 	// controller to keep NAKing.  We mask out and suppress the "IN NAK" and
-	// "IN request when FIFO is empty" interrupts, otherwise we are overwhelmed
-	// by them because there is nothing to service.  Note, the masked flags
-	// are still set by the USB controller but they won't trigger an interrupt.
-	// Seems there is no harm leaving them disabled for other flow types.
+	// "IN request when FIFO is empty" interrupts, otherwise the interrupts
+	// take 100% CPU time which prevents main() from any running time.  Note,
+	// the masked flags are still set by the USB controller but they won't
+	// trigger an interrupt. Seems there is no harm leaving them disabled for
+	// other flow types.
 	diepmsk.bits.xfercomplmsk   = 1;
 	diepmsk.bits.epdisbldmsk    = 1;
 	diepmsk.bits.ahberrmsk      = 1;
@@ -410,6 +411,7 @@ void tru_dwc2_init_fifo_shared(void *usb_base_addr, uint32_t num_dev_in_ep, uint
 void tru_dwc2_init_fifo_dedicated(void *usb_base_addr, uint16_t epins_mps[16], uint16_t epouts_mps[16], uint32_t num_dev_in_ep, uint32_t num_dev_out_ep, uint32_t fifo_size_words){
 	uint16_t fifo_woffset;
 	uint16_t largest_epout_mps = 0;
+	//uint16_t rxres_wsize = 5*1+8 + 1 + 2*num_dev_out_ep + 2*num_dev_out_ep + 2*num_dev_in_ep;
 	uint16_t rxres_wsize = 3*3+1 + 1 + 2*num_dev_out_ep;  // RXFIFO reserved size: 3*Setup+1 + 1*GlobalOutNAK + 2*NumOutEP (for EPTransferCompleteStatus + EPDisableStatus)
 	//uint16_t rxres_wsize = 3*3+1 + 1 + 1*num_dev_out_ep;  // RXFIFO reserved size: 3*Setup+1 + 1*GlobalOutNAK + 1*NumOutEP (for EPDisableStatus)
 	//uint16_t rxres_wsize = 3*3+1 + 1;  // RXFIFO reserved size: 3*Setup+1 + 1*GlobalOutNAK
@@ -1405,7 +1407,7 @@ void tru_dwc2_update_oddeven_epout(void *usb_base_addr, uint8_t ep_num, uint8_t 
 #endif
 }
 
-void tru_usb_dwc2_update_frame_target_sgdma(tru_usb_lxfer_t *lxfer, void *usb_base_addr, uint32_t interval, uint32_t *frame_target){
+void tru_dwc2_update_frame_target_sgdma(tru_usb_lxfer_t *lxfer, void *usb_base_addr, uint32_t interval, uint32_t *frame_target){
 	tru_dwc2_update_frame_target(usb_base_addr, interval, TRU_DWC2_DEV_SGDMA_ISOC_FRNUM_LIMIT, frame_target);
 
 	bool is_last;
@@ -1529,7 +1531,7 @@ void tru_dwc2_enable_epin(
 #endif
 							break;
 						case TRU_DWC2_DMA_MODE_SG:
-							tru_usb_dwc2_update_frame_target_sgdma(lxfer, usb_base_addr, interval, frame_target);
+							tru_dwc2_update_frame_target_sgdma(lxfer, usb_base_addr, interval, frame_target);
 							break;
 						default:
 					}
@@ -1654,7 +1656,7 @@ void tru_dwc2_enable_epout(
 				tru_dwc2_doeptsiz0_t *doeptsiz0 = (tru_dwc2_doeptsiz0_t *)&doeptsiz;
 				doeptsiz0->bits.xfersize = xfer_size;
 				doeptsiz0->bits.pktcnt = tru_dwc2_ep_mps_xfer_to_pkt_cnt(mps, doeptsiz0->bits.xfersize);  // Calculate packet count (rounding up)
-				doeptsiz0->bits.supcnt = 1;
+				doeptsiz0->bits.supcnt = 3;
 			}else{
 				doeptsiz.bits.xfersize = xfer_size;
 				doeptsiz.bits.pktcnt = tru_dwc2_ep_mps_xfer_to_pkt_cnt(mps, doeptsiz.bits.xfersize);  // Calculate packet count (rounding up)
@@ -1667,7 +1669,7 @@ void tru_dwc2_enable_epout(
 				tru_dwc2_doeptsiz0_t *doeptsiz0 = (tru_dwc2_doeptsiz0_t *)&doeptsiz;
 				doeptsiz0->bits.xfersize = xfer_size;
 				doeptsiz0->bits.pktcnt = tru_dwc2_ep_mps_xfer_to_pkt_cnt(mps, doeptsiz0->bits.xfersize);  // Calculate packet count (rounding up)
-				doeptsiz0->bits.supcnt = 1;
+				doeptsiz0->bits.supcnt = 3;
 			}else{
 				doeptsiz.bits.xfersize = xfer_size;
 				doeptsiz.bits.pktcnt = tru_dwc2_ep_mps_xfer_to_pkt_cnt(mps, doeptsiz.bits.xfersize);  // Calculate packet count (rounding up)
@@ -1717,7 +1719,7 @@ void tru_dwc2_enable_epout(
 #endif
 							break;
 						case TRU_DWC2_DMA_MODE_SG:
-							tru_usb_dwc2_update_frame_target_sgdma(lxfer, usb_base_addr, interval, frame_target);
+							tru_dwc2_update_frame_target_sgdma(lxfer, usb_base_addr, interval, frame_target);
 							break;
 						default:
 					}

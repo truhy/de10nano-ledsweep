@@ -33,9 +33,11 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 
 #if defined(TRU_CFG_CHIPSET) && TRU_CFG_CHIPSET == TRU_OPT_CHIPSET_C5SOC
+
+#define TRU_HPS_INPUT_CLK_HZ 25000000
 
 #define TRU_HPS_OCRAM_BASE   0xffff0000  // 64kB On-Chip RAM
 #define TRU_HPS_PERI_BASE    0xfffec000  // Arm peripheral base

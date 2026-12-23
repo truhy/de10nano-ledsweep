@@ -77,7 +77,7 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 
 #include "tru_dwc2_def.h"
 #include "port/tru_dwc2_port.h"
@@ -168,7 +168,7 @@ uint32_t tru_dwc2_get_max_xfer_epin(void *usb_base_addr, uint8_t ep_num, uint32_
 uint32_t tru_dwc2_get_max_xfer_epout(void *usb_base_addr, uint8_t ep_num, uint32_t xfer_size, uint32_t ep_xfer_limit, uint16_t mps, tru_dwc2_dma_mode_t dma_mode, tru_dwc2_hwcfg_t *hwcfg);
 void tru_dwc2_update_oddeven_epin(void *usb_base_addr, uint8_t ep_num, uint8_t interval, uint32_t *frame_target);
 void tru_dwc2_update_oddeven_epout(void *usb_base_addr, uint8_t ep_num, uint8_t interval, uint32_t *frame_target);
-void tru_usb_dwc2_update_frame_target_sgdma(tru_usb_lxfer_t *lxfer, void *usb_base_addr, uint32_t interval, uint32_t *frame_target);
+void tru_dwc2_update_frame_target_sgdma(tru_usb_lxfer_t *lxfer, void *usb_base_addr, uint32_t interval, uint32_t *frame_target);
 void tru_dwc2_enable_epin(
 	void *usb_base_addr,
 	uint8_t ep_num,

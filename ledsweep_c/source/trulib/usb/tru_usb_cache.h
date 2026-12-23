@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 #include "usb/tru_usb_lxfer.h"
 #include "usb/tru_usb_pc_ep.h"
 

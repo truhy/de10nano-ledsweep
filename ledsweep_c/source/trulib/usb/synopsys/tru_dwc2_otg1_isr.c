@@ -162,11 +162,7 @@ static void tru_dwc2_pc1_isr_diepint0(tru_usb_pc_t *pc, tru_dwc2_diepmsk_t *diep
 		);
 #endif
 
-		// For FIFO slave mode the transfer update is handled by the FIFO write process
-		if(pc->dma_mode != TRU_DWC2_DMA_MODE_FF){
-			tru_usb_pc_update_lxfer_details_epin(pc, 0);
-		}
-		tru_usb_pc_end_lxfer_details_epin(pc, 0);
+		tru_usb_pc_update_lxfer_details_epin(pc, 0);
 
 #if defined(TRU_CFG_USB_LOG_XPROGRESS) && TRU_CFG_USB_LOG_XPROGRESS == 1
 		//tru_dwc2_pc1_print_sg_status(pc, 0);
@@ -203,7 +199,7 @@ static void tru_dwc2_pc1_isr_diepint0(tru_usb_pc_t *pc, tru_dwc2_diepmsk_t *diep
 	}
 #endif
 
-	TRU_DWC2_DIEPINT_REG(pc->base_addr, 0)->val = diepint.val;  // Clear remaining interrupt flags
+	TRU_DWC2_DIEPINT_REG(pc->base_addr, 0)->val = diepint.val;  // Clear interrupt flags
 }
 
 /*
@@ -330,11 +326,7 @@ static void tru_dwc2_pc1_isr_diepint1_15(tru_usb_pc_t *pc, uint8_t ep_num, tru_d
 		TRU_DWC2_DIEPINT_REG(pc->base_addr, ep_num)->bits.xfercompl = 1;  // Clear this interrupt flag early
 		diepint.bits.xfercompl = 0;  // Exclude this from our copy because we already cleared it
 
-		// For FIFO slave mode the transfer update is handled by the FIFO write process
-		if(pc->dma_mode != TRU_DWC2_DMA_MODE_FF){
-			tru_usb_pc_update_lxfer_details_epin(pc, ep_num);
-		}
-		tru_usb_pc_end_lxfer_details_epin(pc, ep_num);
+		tru_usb_pc_update_lxfer_details_epin(pc, ep_num);
 
 #if defined(TRU_CFG_USB_LOG_XPROGRESS) && TRU_CFG_USB_LOG_XPROGRESS == 1
 		tru_usb_pc_epi_t *epin = &pc->eps.epis[ep_num];
@@ -372,7 +364,7 @@ static void tru_dwc2_pc1_isr_diepint1_15(tru_usb_pc_t *pc, uint8_t ep_num, tru_d
 	}
 #endif
 
-	TRU_DWC2_DIEPINT_REG(pc->base_addr, ep_num)->val = diepint.val;  // Clear remaining interrupt flags
+	TRU_DWC2_DIEPINT_REG(pc->base_addr, ep_num)->val = diepint.val;  // Clear interrupt flags
 }
 
 /*
@@ -551,10 +543,7 @@ static void tru_dwc2_pc1_isr_doepint0(tru_usb_pc_t *pc, tru_dwc2_doepmsk_t *doep
 		#endif
 
 		if(epout->control_stage == TRU_USB_PC_EP_CONTROL_STAGE_SETUP){
-			if(pc->dma_mode != TRU_DWC2_DMA_MODE_FF){
-				tru_usb_pc_update_lxfer_details_epout(pc, 0);
-				tru_usb_pc_end_lxfer_details_epout(pc, 0);
-			}
+			tru_usb_pc_update_lxfer_details_epout(pc, 0);
 
 			#if defined(TRU_CFG_USB_LOG_XPROGRESS) && TRU_CFG_USB_LOG_XPROGRESS == 1
 				//tru_dwc2_pc1_print_sg_status(pc, 0);
@@ -572,7 +561,7 @@ static void tru_dwc2_pc1_isr_doepint0(tru_usb_pc_t *pc, tru_dwc2_doepmsk_t *doep
 	// Check whether we need to handle a transfer complete interrupt
 	switch(pc->dma_mode){
 		case TRU_DWC2_DMA_MODE_FF:
-			#if TRU_DWC2_PC0_HANDLE_DONE_IN_RXLVL == 1
+			#if TRU_DWC2_PC_HANDLE_DONE_IN_RXLVL == 1
 				handle_xcomp_intr = false;
 			#else
 				handle_xcomp_intr = (doepint.bits.xfercompl & doepmsk->bits.xfercomplmsk) ? true : false;
@@ -622,10 +611,7 @@ static void tru_dwc2_pc1_isr_doepint0(tru_usb_pc_t *pc, tru_dwc2_doepmsk_t *doep
 				doepint.bits.stsphsrx = 0;  // Exclude this from our copy because we already cleared it
 			}
 
-			if(pc->dma_mode != TRU_DWC2_DMA_MODE_FF){
-				tru_usb_pc_update_lxfer_details_epout(pc, 0);
-				tru_usb_pc_end_lxfer_details_epout(pc, 0);
-			}
+			tru_usb_pc_update_lxfer_details_epout(pc, 0);
 
 			#if defined(TRU_CFG_USB_LOG_XPROGRESS) && TRU_CFG_USB_LOG_XPROGRESS == 1
 				if(epout->lxfer.chunk.total_xfer_size == 0){
@@ -687,7 +673,7 @@ static void tru_dwc2_pc1_isr_doepint0(tru_usb_pc_t *pc, tru_dwc2_doepmsk_t *doep
 #endif
 #endif
 
-	TRU_DWC2_DOEPINT_REG(pc->base_addr, 0)->val = doepint.val;  // Clear remaining interrupt flags
+	TRU_DWC2_DOEPINT_REG(pc->base_addr, 0)->val = doepint.val;  // Clear interrupt flags
 }
 
 /*
@@ -799,10 +785,7 @@ static void tru_dwc2_pc1_isr_doepint1_15(tru_usb_pc_t *pc, uint8_t ep_num, tru_d
 		TRU_DWC2_DOEPINT_REG(pc->base_addr, ep_num)->bits.xfercompl = 1;  // Clear this interrupt flag early
 		doepint.bits.xfercompl = 0;  // Exclude this from our copy because we already cleared it
 
-		if(pc->dma_mode != TRU_DWC2_DMA_MODE_FF){
-			tru_usb_pc_update_lxfer_details_epout(pc, ep_num);
-			tru_usb_pc_end_lxfer_details_epout(pc, ep_num);
-		}
+		tru_usb_pc_update_lxfer_details_epout(pc, ep_num);
 
 #if defined(TRU_CFG_USB_LOG_XPROGRESS) && TRU_CFG_USB_LOG_XPROGRESS == 1
 		tru_usb_pc_epo_t *epout = &pc->eps.epos[ep_num];
@@ -866,7 +849,7 @@ static void tru_dwc2_pc1_isr_doepint1_15(tru_usb_pc_t *pc, uint8_t ep_num, tru_d
 #endif
 #endif
 
-	TRU_DWC2_DOEPINT_REG(pc->base_addr, ep_num)->val = doepint.val;  // Clear remaining interrupt flags
+	TRU_DWC2_DOEPINT_REG(pc->base_addr, ep_num)->val = doepint.val;  // Clear interrupt flags
 }
 
 static void tru_dwc2_pc1_isr_daint_epin(tru_usb_pc_t *pc){
@@ -931,14 +914,10 @@ static void tru_dwc2_pc1_isr_stop_xfers(tru_usb_pc_t *pc){
 	// turn on.  Since the device was already unplugged we can forcibly disable the endpoints
 	tru_dwc2_disable_epout_forced_all(pc->base_addr, false, pc->hwcfg.num_dev_ep);
 	//tru_dwc2_disable_epout_wait_all(pc->base_addr, pc->dma_mode, false, pc->hwcfg.num_dev_ep);
-	for(uint8_t ep_num = 0; ep_num < pc->hwcfg.num_dev_ep; ep_num++){
-		tru_usb_pc_end_lxfer_details_epout(pc, ep_num);
-	}
 
 	// Disable all IN endpoints
 	for(uint8_t ep_num = 0; ep_num < pc->hwcfg.num_dev_in_ep; ep_num++){
 		tru_dwc2_disable_epin_wait(pc->base_addr, ep_num, false);
-		tru_usb_pc_end_lxfer_details_epin(pc, ep_num);
 	}
 
 	// We need to de-configure active USB configuration
@@ -950,11 +929,9 @@ static void tru_dwc2_pc1_isr_stop_xfers(tru_usb_pc_t *pc){
 	/*
 	// Disable OUT EP0.  Note, after a few seconds the controller will automatically enable EP0
 	tru_dwc2_disable_epout_forced(pc->base_addr, 0, false);
-	tru_usb_pc_end_lxfer_details_epout(pc, 0);
 
 	// Disable IN EP0.  Note, after a few seconds the controller will automatically enable EP0
 	tru_dwc2_disable_epin_wait(pc->base_addr, 0, false);
-	tru_usb_pc_end_lxfer_details_epin(pc, 0);
 
 	// We need to de-configure active USB configuration
 	if(pc->state == TRU_USB_PC_DEV_STATE_CONFIGURED){
@@ -1231,18 +1208,16 @@ static void tru_dwc2_pc1_isr_rxflvl(tru_usb_pc_t *pc){
 				// Do nothing
 				break;
 
-			case TRU_DWC2_GRXSTS_PKTSTS_OUTRX:  // Received data packet - another GRXFLVL interrupt with PKTSTS_OUTDONE should follow for this
+			case TRU_DWC2_GRXSTS_PKTSTS_OUTRX:  // Received data packet - another GRXFLVL interrupt with PKTSTS_OUTDONE should follow this
 #if defined(TRU_CFG_USB_LOG_INTR) && TRU_CFG_USB_LOG_INTR == 1
 				LOG("RXFLVL: STS OUTRX\n");
 #endif
 
-				if(pc->dma_mode == TRU_DWC2_DMA_MODE_FF){
-					epout->rxfifo_xferred_size = pc->grxsts.bits.bcnt;
-					if(pc->grxsts.bits.bcnt){
-						tru_dwc2_read_fifo(pc->base_addr, epout->lxfer.chunk.buffers[0].buf + epout->lxfer.chunk.total_xferred_size, pc->grxsts.bits.bcnt);  // Read data from FIFO and put it into a buffer, reading pops it
-						tru_usb_pc_update_lxfer_details_epout(pc, epout->num);
-					}
+				if(pc->grxsts.bits.bcnt){
+					tru_dwc2_read_fifo(pc->base_addr, epout->xfer_buf + epout->xferred_fifo_size, pc->grxsts.bits.bcnt);  // Read data from FIFO and put it into a buffer, reading pops it
+					epout->xferred_fifo_size += pc->grxsts.bits.bcnt;
 				}
+
 				break;
 
 			case TRU_DWC2_GRXSTS_PKTSTS_OUTDONE:  // Data transfer completed
@@ -1250,12 +1225,10 @@ static void tru_dwc2_pc1_isr_rxflvl(tru_usb_pc_t *pc){
 				LOG("RXFLVL: STS OUTDONE\n");
 #endif
 
-				if(pc->dma_mode == TRU_DWC2_DMA_MODE_FF){
-					tru_usb_pc_end_lxfer_details_epout(pc, epout->num);
-				}
-
 				// Handle here or let the xfer complete interrupt handle it
 #if TRU_DWC2_PC_HANDLE_DONE_IN_RXLVL == 1
+				tru_usb_pc_update_lxfer_details_epout(pc, epout->num);
+
 				if(epout->num == 0){
 					tru_dwc2_pc1_isr_doepint0_continue_xfer(pc);
 				}else{
@@ -1264,21 +1237,19 @@ static void tru_dwc2_pc1_isr_rxflvl(tru_usb_pc_t *pc){
 #endif
 				break;
 
-			case TRU_DWC2_GRXSTS_PKTSTS_SETUPRX:  // Received setup packet - another GRXFLVL interrupt with PKTSTS_SETUPDONE should follow for this
+			case TRU_DWC2_GRXSTS_PKTSTS_SETUPRX:  // Received setup packet - another GRXFLVL interrupt with PKTSTS_SETUPDONE should follow this
 #if defined(TRU_CFG_USB_LOG_INTR) && TRU_CFG_USB_LOG_INTR == 1
 				LOG("RXFLVL: STS SETUPRX\n");
 #endif
 
-				if(pc->dma_mode == TRU_DWC2_DMA_MODE_FF){
-					epout->rxfifo_xferred_size = pc->grxsts.bits.bcnt;
-					if(pc->grxsts.bits.bcnt){
-						epout->xferred_size_prezlp = 0;
-						epout->lxfer.chunk.total_xferred_size = 0;
-						epout->lxfer.whole.total_xferred_size = 0;
-						tru_dwc2_read_fifo(pc->base_addr, epout->lxfer.chunk.buffers[0].buf + epout->lxfer.chunk.total_xferred_size, pc->grxsts.bits.bcnt);  // Read data from FIFO and put it into a buffer, reading pops it
-						tru_usb_pc_update_lxfer_details_epout(pc, epout->num);  // Update EP size
-					}
+				if(pc->grxsts.bits.bcnt){
+					//epout->xferred_size_prezlp = 0;
+					//epout->lxfer.chunk.total_xferred_size = 0;
+					//epout->lxfer.whole.total_xferred_size = 0;
+					tru_dwc2_read_fifo(pc->base_addr, epout->xfer_buf + epout->xferred_fifo_size, pc->grxsts.bits.bcnt);  // Read data from FIFO and put it into a buffer, reading pops it
+					epout->xferred_fifo_size += pc->grxsts.bits.bcnt;
 				}
+
 				break;
 
 			case TRU_DWC2_GRXSTS_PKTSTS_SETUPDONE:  // Setup packet transfer completed
@@ -1286,12 +1257,9 @@ static void tru_dwc2_pc1_isr_rxflvl(tru_usb_pc_t *pc){
 				LOG("RXFLVL: STS SETUPDONE\n");
 #endif
 
-				if(pc->dma_mode == TRU_DWC2_DMA_MODE_FF){
-					tru_usb_pc_end_lxfer_details_epout(pc, epout->num);
-				}
-
 				// Handle here or let the setup interrupt handle it
 #if TRU_DWC2_PC_HANDLE_DONE_IN_RXLVL == 1
+				tru_usb_pc_update_lxfer_details_epout(pc, epout->num);
 				tru_usb_pc_setup_handler(pc);  // Call handler to process the setup request
 #endif
 				break;
@@ -1332,7 +1300,7 @@ static void tru_dwc2_pc1_isr_incomp_in(tru_usb_pc_t *pc){
 						break;
 					case TRU_DWC2_DMA_MODE_SG:
 						//LOG("X %.8lx\n", ep->lxfer.chunk.sgdma.dma_descs[0].status.val);
-						tru_usb_dwc2_update_frame_target_sgdma(&ep->lxfer, pc->base_addr, ep->interval, &ep->frame_target);
+						tru_dwc2_update_frame_target_sgdma(&ep->lxfer, pc->base_addr, ep->interval, &ep->frame_target);
 						break;
 					default:
 				}
@@ -1364,7 +1332,7 @@ static void tru_dwc2_pc1_isr_incomp_out(tru_usb_pc_t *pc){
 						break;
 					case TRU_DWC2_DMA_MODE_SG:
 						//LOG("IC %u, %.8lx\n", ep->num, TRU_DWC2_DOEPCTL_REG(pc->base_addr, ep->num)->val);
-						tru_usb_dwc2_update_frame_target_sgdma(&ep->lxfer, pc->base_addr, ep->interval, &ep->frame_target);
+						tru_dwc2_update_frame_target_sgdma(&ep->lxfer, pc->base_addr, ep->interval, &ep->frame_target);
 						break;
 					default:
 				}

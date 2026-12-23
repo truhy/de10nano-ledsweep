@@ -120,19 +120,6 @@ void tru_usb_pc_register_dc(tru_usb_pc_t *pc, void *devclass, tru_usb_dc_callbac
 }
 
 /*
-// Weak interrupt handlers
-#if defined(TRU_CFG_CPU) && TRU_CFG_CPU == TRU_OPT_CPU_CORTEXA9
-	void __attribute__((weak)) tru_usb_pc0_isr(void){
-	}
-	#define USB0_HANDLER tru_usb_pc0_isr
-
-	void __attribute__((weak)) tru_usb_pc1_isr(void){
-	}
-	#define USB1_HANDLER tru_usb_pc1_isr
-#endif
-*/
-
-/*
 	Initialise USB controller hardware.
 
 	Notes:
@@ -264,11 +251,6 @@ void tru_usb_pc_deinit_hw(tru_usb_pc_t *pc){
 
 	// Stop interrupt generation
 	tru_dwc2_glob_intr_disable(pc->base_addr);
-
-#if defined(USB0_HANDLER) || defined(USB1_HANDLER)
-	// Disable user interrupt handler
-	tru_irq_unregister(pc->intr_id);
-#endif
 }
 
 bool tru_usb_pc_periph_reset_held(void *usb_base_addr){
@@ -431,9 +413,11 @@ void tru_usb_pc_enable_xfer_epin(tru_usb_pc_t *pc, uint8_t ep_num, tru_dwc2_stal
 		dpid
 	);
 
+#if TRU_USB_PC_TXFIFOE_IRQ_FILL_FIFO == 1
 	if(pc->dma_mode == TRU_DWC2_DMA_MODE_FF){
 		if(xfer_size != 0) tru_dwc2_set_intmask_txfifo_empty(pc->base_addr, ep->num);  // If not ZLP, enable interrupt generation from the TX FIFO empty status trigger
 	}
+#endif
 }
 
 void tru_usb_pc_enable_xfer_epout(tru_usb_pc_t *pc, uint8_t ep_num, tru_dwc2_stall_t stall, tru_dwc2_nak_t nak, tru_dwc2_dpid_eo_t dpid){
@@ -524,6 +508,7 @@ void tru_usb_pc_transmit_sr(tru_usb_pc_t *pc, uint8_t ep_num, bool is_first){
 	ep->lxfer.chunk.total_xferred_size = 0;
 	ep->xferred_size_prezlp = 0;
 	ep->xferred_size = 0;
+	ep->xferred_fifo_size = 0;
 
 	tru_usb_lxfer_update_chunk_total_xfer_size(&ep->lxfer);
 	if(pc->dma_mode == TRU_DWC2_DMA_MODE_SG){
@@ -576,6 +561,7 @@ void tru_usb_pc_transmit_resume_ep(tru_usb_pc_t *pc, uint8_t ep_num){
 
 	ep->xferred_size = 0;
 	ep->xferred_size_prezlp = 0;
+	ep->xferred_fifo_size = 0;
 
 	if(pc->dma_mode == TRU_DWC2_DMA_MODE_SG){
 		enable = tru_dwc2_is_epin_activated(pc->base_addr, ep_num) && !tru_dwc2_is_epin_enabled(pc->base_addr, ep_num) && !ep->deferred.is_epena_pending;
@@ -607,6 +593,7 @@ void tru_usb_pc_transmit_zlp_sr(tru_usb_pc_t *pc, uint8_t ep_num, bool is_first)
 	ep->lxfer.chunk.total_xferred_size = 0;
 	ep->xferred_size_prezlp = 0;
 	ep->xferred_size = 0;
+	ep->xferred_fifo_size = 0;
 
 	if(pc->dma_mode == TRU_DWC2_DMA_MODE_SG){
 		tru_dwc2_sgdma_setup_desc_epin(&ep->lxfer.chunk.sgdma, 0, NULL, 0, true, true, true, ep->flow_type, ep->mps, ep->frame_target, 0);
@@ -686,6 +673,7 @@ void tru_usb_pc_receive_sr(tru_usb_pc_t *pc, uint8_t ep_num, tru_dwc2_stall_t st
 	ep->lxfer.chunk.total_xferred_size = 0;
 	ep->xferred_size_prezlp = 0;
 	ep->xferred_size = 0;
+	ep->xferred_fifo_size = 0;
 
 	tru_usb_lxfer_update_chunk_total_xfer_size(&ep->lxfer);
 	if(pc->dma_mode == TRU_DWC2_DMA_MODE_SG){
@@ -740,6 +728,7 @@ void tru_usb_pc_receive_resume_ep(tru_usb_pc_t *pc, uint8_t ep_num){
 
 	ep->xferred_size = 0;
 	ep->xferred_size_prezlp = 0;
+	ep->xferred_fifo_size = 0;
 
 	if(pc->dma_mode == TRU_DWC2_DMA_MODE_SG){
 		enable = tru_dwc2_is_epout_activated(pc->base_addr, ep_num) && !tru_dwc2_is_epout_enabled(pc->base_addr, ep_num) && !ep->deferred.is_epena_pending;
@@ -771,6 +760,7 @@ void tru_usb_pc_receive_zlp_sr(tru_usb_pc_t *pc, uint8_t ep_num, bool is_first){
 	ep->lxfer.chunk.total_xferred_size = 0;
 	ep->xferred_size_prezlp = 0;
 	ep->xferred_size = 0;
+	ep->xferred_fifo_size = 0;
 
 	if(pc->dma_mode == TRU_DWC2_DMA_MODE_SG){
 		tru_dwc2_sgdma_setup_desc_epout(&ep->lxfer.chunk.sgdma, 0, NULL, 0, true, true, ep->flow_type, ep->frame_target);
@@ -804,49 +794,56 @@ uint32_t tru_usb_pc_receive_zlp(tru_usb_pc_t *pc, uint8_t ep_num){
 void tru_usb_pc_process_txfifo_write(tru_usb_pc_t *pc, uint8_t ep_num){
 	tru_usb_pc_epi_t *epin = &pc->eps.epis[ep_num];
 
-	if(epin->lxfer.chunk.total_xferred_size < epin->lxfer.chunk.total_xfer_size){
-		uint32_t max_xfer_size = tru_dwc2_get_max_xfer_epin(pc->base_addr, epin->num, epin->lxfer.chunk.total_xfer_size - epin->lxfer.chunk.total_xferred_size, epin->lxfer.ep_xfer_limit, epin->mps, pc->dma_mode, pc->txfifo_mode, &pc->hwcfg);  // Calculate maximum allowed transfer size
+	if(epin->xferred_fifo_size < epin->xfer_size){
+		uint32_t max_xfer_size = tru_dwc2_get_max_xfer_epin(pc->base_addr, epin->num, epin->xfer_size - epin->xferred_fifo_size, epin->lxfer.ep_xfer_limit, epin->mps, pc->dma_mode, pc->txfifo_mode, &pc->hwcfg);  // Calculate maximum allowed transfer size
 		if(max_xfer_size){
-			tru_dwc2_write_fifo(pc->base_addr, epin->num, epin->xfer_buf, max_xfer_size);  // Write data to TXFIFO data (push to TXFIFO)
-			tru_usb_pc_update_lxfer_details_epin(pc, epin->num);
-			if(epin->lxfer.chunk.total_xferred_size >= epin->xfer_size){
-				tru_usb_pc_end_lxfer_details_epin(pc, epin->num);
-			}
+			uint32_t old_size = epin->xferred_fifo_size;
+			epin->xferred_fifo_size += max_xfer_size;
+			#if TRU_USB_PC_TXFIFOE_IRQ_FILL_FIFO == 1
+				if(epin->xferred_fifo_size >= epin->xfer_size){
+					tru_dwc2_clr_intmask_txfifo_empty(pc->base_addr, ep_num);  // Disable interrupt generation from the TX FIFO empty status trigger
+				}
+			#endif
+
+			tru_dwc2_write_fifo(pc->base_addr, epin->num, epin->xfer_buf + old_size, max_xfer_size);  // Write data to TXFIFO data (push to TXFIFO)
 		}
 	}
 }
 
 void tru_usb_pc_process_txfifo_empty_irq(tru_usb_pc_t *pc){
 	tru_usb_pc_epi_t *epin = pc->eps.epis;
-	uint32_t diepempmsk = TRU_DWC2_DIEPEMPMSK_REG(pc->base_addr)->val;
-	uint32_t daint = TRU_DWC2_DAINT_REG(pc->base_addr)->val & TRU_DWC2_DAINTMSK_REG(pc->base_addr)->val & 0x0000ffff;
+	//uint32_t diepempmsk = TRU_DWC2_DIEPEMPMSK_REG(pc->base_addr)->val;
+	//uint32_t daint = TRU_DWC2_DAINT_REG(pc->base_addr)->val & TRU_DWC2_DAINTMSK_REG(pc->base_addr)->val & 0x0000ffff;
+
+	//tru_dwc2_glob_intr_disable(pc->base_addr);
 
 	for(uint8_t i = 0; i < pc->hwcfg.num_dev_in_ep; i++){
 		if(pc->dma_mode == TRU_DWC2_DMA_MODE_FF){
-			if(daint & (1 << epin->num)){
-				// Note: the TXFEMP trigger bit is read-only and does not require manual clearing, the USB controller will automatically clear this bit
-				if(TRU_DWC2_DIEPINT_REG(pc->base_addr, epin->num)->bits.txfemp){
-					if(diepempmsk & (1 << epin->num)){
-						tru_usb_pc_process_txfifo_write(pc, epin->num);
-					}
-				}
+			if(TRU_DWC2_DIEPCTL_REG(pc->base_addr, epin->num)->bits.epena){
+				//if(epin->num == 0) LOG("D: %.8lx %d\n", TRU_DWC2_DIEPCTL_REG(pc->base_addr, epin->num)->val, TRU_DWC2_DIEPCTL_REG(pc->base_addr, epin->num)->bits.epena);
+				//if(TRU_DWC2_GINTSTS_REG(pc->base_addr)->bits.iepint){
+					//if(daint & (1 << epin->num)){
+						// Note: the TXFEMP trigger bit is read-only and does not require manual clearing, the USB controller will automatically clear this bit
+						if(TRU_DWC2_DIEPINT_REG(pc->base_addr, epin->num)->bits.txfemp){
+							//if(diepempmsk & (1 << epin->num)){
+								tru_usb_pc_process_txfifo_write(pc, epin->num);
+							//}
+						}
+					//}
+				//}
 			}
 		}
 
 		epin++;
 	}
+
+	//tru_dwc2_glob_intr_enable(pc->base_addr);
 }
 
 /*
 	Process software deferred transfer requests.
 */
 void tru_usb_pc_process_deferred(tru_usb_pc_t *pc){
-	//tru_dwc2_glob_intr_disable(pc->base_addr);
-	//GIC_DisableIRQ(pc->intr_id);
-	//GIC_DisableInterface();
-	//irq_mask(0);
-	//GIC_ClearPendingIRQ(pc->intr_id);
-
 	tru_usb_pc_epi_t *epin = pc->eps.epis;
 	tru_usb_pc_epo_t *epout = pc->eps.epos;
 
@@ -865,11 +862,6 @@ void tru_usb_pc_process_deferred(tru_usb_pc_t *pc){
 		}
 		epout++;
 	}
-
-	//irq_mask(1);
-	//GIC_EnableInterface();
-	//GIC_EnableIRQ(pc->intr_id);
-	//tru_dwc2_glob_intr_enable(pc->base_addr);
 }
 
 void tru_usb_pc_halt_epin(tru_usb_pc_t *pc, uint8_t ep_num){
@@ -897,8 +889,8 @@ void tru_usb_pc_update_lxfer_details_epin(tru_usb_pc_t *pc, uint8_t ep_num){
 
 	switch(pc->dma_mode){
 		case TRU_DWC2_DMA_MODE_FF:
-			//ep->xferred_size = ep->xfer_size;
-			ep->xferred_size = tru_dwc2_dev_epin_xferred_size(pc->base_addr, ep_num, ep->xfer_size, pc->hwcfg.max_transfer_size);
+			ep->xferred_size = ep->xferred_fifo_size;
+			//ep->xferred_size = tru_dwc2_dev_epin_xferred_size(pc->base_addr, ep_num, ep->xfer_size, pc->hwcfg.max_transfer_size);
 			ep->lxfer.chunk.buffers[0].xferred_size = ep->xferred_size;
 			break;
 		case TRU_DWC2_DMA_MODE_SB:
@@ -926,16 +918,13 @@ void tru_usb_pc_update_lxfer_details_epin(tru_usb_pc_t *pc, uint8_t ep_num){
 	ep->lxfer.whole.total_xferred_size += ep->xferred_size;
 }
 
-void tru_usb_pc_end_lxfer_details_epin(tru_usb_pc_t *pc, uint8_t ep_num){
-	tru_dwc2_clr_intmask_txfifo_empty(pc->base_addr, ep_num);  // Disable interrupt generation from the TX FIFO empty status trigger
-}
-
 void tru_usb_pc_update_lxfer_details_epout(tru_usb_pc_t *pc, uint8_t ep_num){
 	tru_usb_pc_epo_t *ep = pc->eps.epos + ep_num;
 
 	switch(pc->dma_mode){
 		case TRU_DWC2_DMA_MODE_FF:
-			ep->xferred_size = ep->rxfifo_xferred_size;
+			ep->xferred_size = ep->xferred_fifo_size;
+			//ep->xferred_size = tru_dwc2_dev_epout_xferred_size(pc->base_addr, ep_num, ep->xfer_size, pc->hwcfg.max_transfer_size);
 			ep->lxfer.chunk.buffers[0].xferred_size = ep->xferred_size;
 			break;
 		case TRU_DWC2_DMA_MODE_SB:
@@ -969,9 +958,6 @@ void tru_usb_pc_update_lxfer_details_epout(tru_usb_pc_t *pc, uint8_t ep_num){
 	ep->xferred_size_prezlp += ep->xferred_size;
 	ep->lxfer.chunk.total_xferred_size += ep->xferred_size;
 	ep->lxfer.whole.total_xferred_size += ep->xferred_size;
-}
-
-void tru_usb_pc_end_lxfer_details_epout(tru_usb_pc_t *pc, uint8_t ep_num){
 }
 
 /*
@@ -1274,7 +1260,6 @@ void tru_usb_pc_setup_set_interface_deact_ep(tru_usb_pc_t *pc, tru_usb_interface
 				//tru_dwc2_deactivate_epin(pc->base_addr, ep_num);
 				tru_dwc2_disable_epin_wait(pc->base_addr, ep_num, false);
 				//tru_dwc2_flush_txfifo_wait(pc->base_addr, ep_num);
-				tru_usb_pc_end_lxfer_details_epin(pc, ep_num);
 
 				pc->eps.epis[ep_num].status &= TRU_USB_STATUS_EP_HALT_MSK_CLR;  // The endpoint status Halt feature is reset to zero after either a SetConfiguration or SetInterface setup request
 				pc->eps.epis[ep_num].mps = 0;
@@ -1285,7 +1270,6 @@ void tru_usb_pc_setup_set_interface_deact_ep(tru_usb_pc_t *pc, tru_usb_interface
 				//tru_dwc2_deactivate_epout(pc->base_addr, ep_num, pc->dma_mode);
 				//tru_dwc2_disable_epout_forced(pc->base_addr, ep_num, pc->dma_mode, false);
 				tru_dwc2_disable_epout_wait(pc->base_addr, ep_num, pc->dma_mode, false);
-				tru_usb_pc_end_lxfer_details_epout(pc, ep_num);
 
 				pc->eps.epos[ep_num].status &= TRU_USB_STATUS_EP_HALT_MSK_CLR;  // The endpoint status Halt feature is reset to zero after either a SetConfiguration or SetInterface setup request
 				pc->eps.epos[ep_num].mps = 0;
@@ -2291,15 +2275,22 @@ void tru_usb_pc_setup_handler(tru_usb_pc_t *pc){
 	// Parse the setup packet request bytes into variable's member fields
 	switch(pc->eps.epos[0].control_stage){
 		case TRU_USB_PC_EP_CONTROL_STAGE_SETUP:
+			// Endpoint data length is less than a setup packet?
+			if(pc->eps.epos[0].lxfer.chunk.total_xferred_size < TRU_USB_SETUP_SIZE){
+				tru_usb_pc_setup_error(pc);
+			}
+
+			uint32_t offset_of_last_setup = pc->eps.epos[0].lxfer.chunk.total_xferred_size - pc->eps.epos[0].lxfer.chunk.total_xferred_size % TRU_USB_SETUP_SIZE - TRU_USB_SETUP_SIZE;
+
 			#if defined(TRU_CFG_USB_LOG_SETUP_BYTES) && TRU_CFG_USB_LOG_SETUP_BYTES == 1
 				LOG("REQ: ");
 				for(uint32_t i = 0; i < TRU_USB_SETUP_SIZE; i++){
-					LOG("%.2x", rd8_unaligned((uint8_t *)pc->eps.epos[0].lxfer.chunk.buffers[0].buf + i));
+					LOG("%.2x", rd8_unaligned((uint8_t *)pc->eps.epos[0].lxfer.chunk.buffers[0].buf + offset_of_last_setup + i));
 				}
 				LOG("\n");
 			#endif
 
-			tru_usb_setup_parse(&pc->setup, pc->eps.epos[0].lxfer.chunk.buffers[0].buf);
+			tru_usb_setup_parse(&pc->setup, pc->eps.epos[0].lxfer.chunk.buffers[0].buf + offset_of_last_setup);
 
 			break;
 		case TRU_USB_PC_EP_CONTROL_STAGE_DATA_OUT:

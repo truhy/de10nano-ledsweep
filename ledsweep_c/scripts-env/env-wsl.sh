@@ -9,10 +9,10 @@ SCRIPT_PATH="$(dirname "$SCRIPT_PATH")"
 TOOLCHAIN_PATH=~/devtools/xpack-arm-none-eabi-gcc-14.2.1-1.1/bin
 OPENOCD_PATH=~/devtools/xpack-openocd-0.12.0-7/bin
 if [ -z "${QUARTUS_ROOTDIR+x}" ]; then QUARTUS_ROOTDIR=~/intelFPGA_lite/22.1std/quartus/bin; fi
+export CROSS_COMPILE=arm-none-eabi-
 
 # Application settings
-export APP_HOME_PATH=$SCRIPT_PATH
-export APP_OUT_PATH=.
+export APP_OUT_PATH=build
 export APP_SRC_PATH1=source
 export APP_PROGRAM_NAME1=ledsweep
 
@@ -21,6 +21,7 @@ export FPGA_SRC_PATH=ledsweep_verilog
 export FPGA_PROGRAM_NAME=ledsweep
 
 # U-Boot settings
+export ARCH=arm
 export UBOOT_OUT_PATH=~/sw-out
 export UBOOT_ZIP=~/devtools/u-boot-socfpga-socfpga_v2025.07.zip
 export UBOOT_PATCH_FOLDER=u-boot-socfpga-socfpga_v2025.07-patch
@@ -54,15 +55,10 @@ export UBOOT_DEFCONFIG=socfpga_de10_nano_defconfig
 export UBOOT_QTS_FOLDER=board/terasic/de10-nano/qts
 #export UBOOT_QTS_FOLDER=board/terasic/de10-standard/qts
 #export UBOOT_QTS_FOLDER=board/terasic/sockit/qts
-export ARCH=arm
-export CROSS_COMPILE=arm-none-eabi-
 
 # SD card image settings
 export SD_OUT_PATH=~/sw-out
 export SD_PROGRAM_NAME=$APP_PROGRAM_NAME1
-
-# Other stuff
-export APP_OUT_FULL_PATH=$(realpath -s "$APP_OUT_PATH")
 
 # Search path settings
 export PATH=$PATH:$SCRIPT_PATH/scripts-env:$SCRIPT_PATH/scripts-linux

@@ -33,7 +33,7 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 #include <stdio.h>
 
 #if defined(TRU_CFG_LOG) && TRU_CFG_LOG == 1

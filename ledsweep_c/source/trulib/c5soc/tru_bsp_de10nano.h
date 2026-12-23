@@ -34,15 +34,13 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 
 #if defined(TRU_CFG_BOARD) && (TRU_CFG_BOARD == TRU_OPT_BOARD_DE10NANO)
 
 #include "tru_hps_c5soc.h"
 #include "tru_uart_c5soc.h"
 #include <stdint.h>
-
-#define TRU_HPS_INPUT_CLK_HZ 25000000
 
 #if defined(TRU_CFG_SYSCALL_IO)
 	#if TRU_CFG_SYSCALL_IO == TRU_OPT_SYSCALL_IO_UART0

@@ -2478,7 +2478,7 @@ typedef struct{
 }tru_dwc2_phy_t;
 
 typedef enum{
-	TRU_DWC2_DMA_MODE_FF,  // FIFO slave mode, i.e. DMA off (aka slave mode)
+	TRU_DWC2_DMA_MODE_FF,  // Slave FIFO  mode, i.e. DMA off (aka slave mode).  I guess this is a language translation mistake, should have been manual instead of slave?
 	TRU_DWC2_DMA_MODE_SB,  // DMA Single Buffer mode (non scatter gather mode)
 	TRU_DWC2_DMA_MODE_SG   // DMA Scatter Gather mode (multiple buffers using a list of descriptors)
 }tru_dwc2_dma_mode_t;

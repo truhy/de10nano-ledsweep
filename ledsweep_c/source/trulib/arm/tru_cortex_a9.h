@@ -33,11 +33,15 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 
 #if defined(TRU_CFG_CPU) && TRU_CFG_CPU == TRU_OPT_CPU_CORTEXA9
 
 #include <stdint.h>
+
+#if defined(TRU_CFG_CHIPSET) && (TRU_CFG_CHIPSET == TRU_OPT_CHIPSET_C5SOC)
+#include "c5soc/tru_hps_c5soc.h"
+#endif
 
 #define TRU_GLOBAL_TIMER_BASE  (TRU_PERIPH_BASE + 0x200)
 #define TRU_PRIVATE_TIMER_BASE (TRU_PERIPH_BASE + 0x600)
@@ -275,6 +279,8 @@ static inline void ptim_disable(void){
 static inline void ptim_clear_event(void){
 	PTIM_REG->intrstatus.bits.eventflag = 1;
 }
+
+void tru_mmu_set_noncache_section_pages(void *start_addr, uint32_t mem_size);
 
 #endif
 

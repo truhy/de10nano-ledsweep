@@ -33,7 +33,7 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 #include <stdint.h>
 
 // Divide and align up

@@ -40,6 +40,7 @@ void tru_usb_pc_eps_init(tru_usb_pc_eps_t *eps){
 		eps->epis[ep_num].xfer_size = 0;
 		eps->epis[ep_num].xferred_size = 0;
 		eps->epis[ep_num].xferred_size_prezlp = 0;
+		eps->epis[ep_num].xferred_fifo_size = 0;
 		eps->epis[ep_num].usage_type = TRU_USB_EP_USAGE_TYPE_DATA;
 		eps->epis[ep_num].iso_sync_type = TRU_USB_EP_ISO_SYNC_TYPE_NONE;
 		eps->epis[ep_num].iso_intr_add_trans = TRU_USB_EP_PERIODIC_ADD_TRANS_NONE;
@@ -64,7 +65,7 @@ void tru_usb_pc_eps_init(tru_usb_pc_eps_t *eps){
 		eps->epos[ep_num].xfer_size = 0;
 		eps->epos[ep_num].xferred_size = 0;
 		eps->epos[ep_num].xferred_size_prezlp = 0;
-		eps->epos[ep_num].rxfifo_xferred_size = 0;
+		eps->epos[ep_num].xferred_fifo_size = 0;
 		eps->epos[ep_num].usage_type = TRU_USB_EP_USAGE_TYPE_DATA;
 		eps->epos[ep_num].iso_sync_type = TRU_USB_EP_ISO_SYNC_TYPE_NONE;
 		eps->epos[ep_num].iso_intr_add_trans = TRU_USB_EP_PERIODIC_ADD_TRANS_NONE;

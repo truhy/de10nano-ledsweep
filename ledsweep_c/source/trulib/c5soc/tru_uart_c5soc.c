@@ -29,6 +29,7 @@
 #if defined(TRU_CFG_CHIPSET) && TRU_CFG_CHIPSET == TRU_OPT_CHIPSET_C5SOC
 
 #include "tru_iom.h"
+#include "c5soc/tru_hps_c5soc.h"
 #include "c5soc/tru_clkmgr_c5soc.h"
 
 void tru_hps_uart_init(uintptr_t uart_base, uint32_t baudrate){

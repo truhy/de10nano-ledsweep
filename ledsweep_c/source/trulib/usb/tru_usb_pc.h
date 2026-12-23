@@ -36,7 +36,7 @@
 extern "C" {
 #endif
 
-#include "tru_config.h"
+#include "tru_config_base.h"
 #include "tru_error.h"
 #include "tru_util.h"
 #include "tru_iom.h"
@@ -163,9 +163,7 @@ void tru_usb_pc_halt_epout(tru_usb_pc_t *pc, uint8_t ep_num);
 void tru_usb_pc_unhalt_epin(tru_usb_pc_t *pc, uint8_t ep_num);
 void tru_usb_pc_unhalt_epout(tru_usb_pc_t *pc, uint8_t ep_num);
 void tru_usb_pc_update_lxfer_details_epin(tru_usb_pc_t *pc, uint8_t ep_num);
-void tru_usb_pc_end_lxfer_details_epin(tru_usb_pc_t *pc, uint8_t ep_num);
 void tru_usb_pc_update_lxfer_details_epout(tru_usb_pc_t *pc, uint8_t ep_num);
-void tru_usb_pc_end_lxfer_details_epout(tru_usb_pc_t *pc, uint8_t ep_num);
 void tru_usb_pc_setup_error(tru_usb_pc_t *pc);
 void tru_usb_pc_setup_set_config_act_ep(tru_usb_pc_t *pc, tru_usb_config_t *req_config);
 void tru_usb_pc_setup_set_config_deact_ep(tru_usb_pc_t *pc);
