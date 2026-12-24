@@ -1,5 +1,5 @@
 # This is free script released into the public domain.
-# GNU make file v20261217 created by Truong Hy.
+# GNU make file v20261224 created by Truong Hy.
 #
 # Builds bare-metal source for the Intel Cyclone V SoC FPGA.
 # Depending on the options it will output the following application files:
@@ -62,17 +62,23 @@ export CROSS_COMPILE ?= arm-none-eabi-
 export APP_OUT_PATH ?= build
 export APP_SRC_PATH1 ?= source
 export APP_PROGRAM_NAME1 ?= ledsweep
-export SD_PROGRAM_NAME ?= APP_PROGRAM_NAME1
+
+ifneq ($(OS),Windows_NT)
+export SD_PROGRAM_NAME ?= $(APP_PROGRAM_NAME1)
 export UBOOT_DEFCONFIG ?= socfpga_de10_nano_defconfig
-export UBOOT_OUT_PATH ?= APP_OUT_PATH
-export SD_OUT_PATH ?= APP_OUT_PATH
+UBOOT_OUT_PATH ?= $(APP_OUT_PATH)
+SD_OUT_PATH ?= $(APP_OUT_PATH)
+APP_OUT_FULLPATH := $(shell realpath -s $(APP_OUT_PATH))
+UBOOT_OUT_FULLPATH := $(shell realpath -s $(UBOOT_OUT_PATH))
+SD_OUT_FULLPATH := $(shell realpath -s $(SD_OUT_PATH))
+export UBOOT_OUT_PATH := $(UBOOT_OUT_FULLPATH)
+export SD_OUT_PATH := $(SD_OUT_FULLPATH)
+endif
 
 # Convert back-slashes
 ifeq ($(OS),Windows_NT)
 APP_OUT_PATH := $(subst \,/,$(APP_OUT_PATH))
 APP_SRC_PATH1 := $(subst \,/,$(APP_SRC_PATH1))
-UBOOT_OUT_PATH := $(subst \,/,$(UBOOT_OUT_PATH))
-SD_OUT_PATH := $(subst \,/,$(SD_OUT_PATH))
 endif
 
 ifeq ($(sd),1)

@@ -46,9 +46,9 @@ SDP3PATH=${SDBUILDPATH}/sd-out/p3
 SDP4PATH=${SDBUILDPATH}/sd-out/p4
 # Mount point paths
 SDP1MPATH=${SDBUILDPATH}/sd-out/p1m
-SDP2MPATH=${SDBUILDPATH}/sd-out/p1m
-SDP3MPATH=${SDBUILDPATH}/sd-out/p1m
-SDP4MPATH=${SDBUILDPATH}/sd-out/p1m
+SDP2MPATH=${SDBUILDPATH}/sd-out/p2m
+SDP3MPATH=${SDBUILDPATH}/sd-out/p3m
+SDP4MPATH=${SDBUILDPATH}/sd-out/p4m
 
 # Format partition and then mount to a loop device. If raw then do nothing
 fmt_mnt() {
